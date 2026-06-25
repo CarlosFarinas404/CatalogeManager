@@ -2,16 +2,17 @@ package com.bitbox.catalogemanager.service;
 
 import com.bitbox.catalogemanager.dtos.PriceReductionDTO;
 import com.bitbox.catalogemanager.dtos.ProductDTO;
+import com.bitbox.catalogemanager.dtos.ProductPriceReductionDTO;
+import com.bitbox.catalogemanager.dtos.SupplierDTO;
 import com.bitbox.catalogemanager.enums.StateEnum;
 import com.bitbox.catalogemanager.mappers.DeactivationMapper;
 import com.bitbox.catalogemanager.mappers.ProductMapper;
 import com.bitbox.catalogemanager.mappers.ProductPriceReductionMapper;
-import com.bitbox.catalogemanager.model.Deactivation;
-import com.bitbox.catalogemanager.model.Product;
-import com.bitbox.catalogemanager.model.ProductPriceReduction;
-import com.bitbox.catalogemanager.model.User;
+import com.bitbox.catalogemanager.mappers.SupplierMapper;
+import com.bitbox.catalogemanager.model.*;
 import com.bitbox.catalogemanager.repository.DeactivationRepository;
 import com.bitbox.catalogemanager.repository.ProductRepository;
+import com.bitbox.catalogemanager.repository.SupplierRepository;
 import com.bitbox.catalogemanager.repository.UserRepository;
 import jakarta.annotation.Nonnull;
 import jakarta.transaction.Transactional;
@@ -21,9 +22,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 import java.util.logging.Logger;
 
 @Slf4j
@@ -34,10 +33,15 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final DeactivationRepository deactivationRepository;
     private final UserRepository userRepository;
+    private final SupplierRepository supplierRepository;
+
+    private final SupplierService supplierService;
 
     private final ProductMapper productMapper;
     private final ProductPriceReductionMapper productPriceReductionMapper;
     private final DeactivationMapper deactivationMapper;
+    private final SupplierMapper supplierMapper;
+
     Logger logger = Logger.getLogger("com.bitbox.catalogManager");
 
 
@@ -104,8 +108,8 @@ public class ProductService {
             if (newProduct.getUnitPrice() != null && newProduct.getUnitPrice() > 0){
                 product.setUnitPrice(newProduct.getUnitPrice());
             }
-            if (newProduct.getPricesReduction() != null){
-                product.getPproductPicesReduction().addAll(productPriceReductionMapper.toEntity(newProduct.getPricesReduction()));
+            if (newProduct.getProductPricesReduction() != null){
+                product.getProductPricesReduction().addAll(productPriceReductionMapper.toEntity(newProduct.getProductPricesReduction()));
             }
 
             productRepository.saveAndFlush(product);
@@ -129,7 +133,8 @@ public class ProductService {
     }
 
     @Transactional
-    public void addPriceReduction(PriceReductionDTO priceReduction, ProductPriceReduction productPriceReduction){
+    public ProductDTO addPriceReduction(PriceReductionDTO priceReduction, ProductPriceReductionDTO productPriceReduction){
+        return null;
         //TODO
     }
 
@@ -185,5 +190,45 @@ public class ProductService {
             e.printStackTrace();
             throw new RuntimeException(e);
         }
+    }
+
+    @Transactional
+    public ProductDTO addSupplier(Long id, SupplierDTO supplier) throws RuntimeException{
+
+        try{
+
+            Supplier supplierEntity = supplierRepository.findById(supplier.getId()).get();
+
+            if (supplierEntity == null){
+                throw new RuntimeException("The selected Supplier doesn't exist");
+            }
+
+            Product product = productRepository.findById(id).get();
+            Set<Supplier> suppliers = product.getSuppliers();
+
+            if (suppliers==null){
+                suppliers = new HashSet<>();
+            }
+
+            suppliers.add(supplierEntity);
+            supplierEntity.getSuppliedProducts().add(product);
+            supplierRepository.saveAndFlush(supplierEntity);
+            productRepository.saveAndFlush(product);
+            return productMapper.toDTO(product);
+
+        }catch (Exception e){
+            logger.warning("It wasn't possible to add the supplier to the Product: " + e);
+            e.printStackTrace();
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Transactional
+    public List<ProductDTO> getSuppliedProducts(Long id){
+        Collection<Product> productSuppliers = productRepository.findAllBySuppliersId(id);
+        if (productSuppliers == null || productSuppliers.isEmpty()){
+            return new ArrayList<ProductDTO>();
+        }
+        return new ArrayList<ProductDTO>(productMapper.toDTO(productSuppliers));
     }
 }

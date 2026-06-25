@@ -13,9 +13,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +28,12 @@ public class SupplierService {
     @Transactional
     public SupplierDTO getSupplier(Long id){
         Supplier supplier = supplierRepository.getReferenceById(id);
-        return supplierMapper.toDTO(supplier);
+        SupplierDTO result = supplierMapper.toDTO(supplier);
+        Set<ProductDTO> suppliedProducts = new HashSet<>(productMapper.toDTO(
+                productRepository.findAllBySuppliersId(result.getId())));
+        suppliedProducts.forEach(prodto -> prodto.setSuppliers(null));
+        result.setSuppliedProducts(suppliedProducts);
+        return result;
     }
 
     @Transactional
@@ -39,19 +42,13 @@ public class SupplierService {
     }
 
     @Transactional
-    public List<ProductDTO> getSuppliedProducts(Long id){
-        Collection<Product> productSuppliers = productRepository.findAllBySuppliersId(id);
-        if (productSuppliers == null || productSuppliers.isEmpty()){
-            return new ArrayList<ProductDTO>();
-        }
-        return new ArrayList<ProductDTO>(productMapper.toDTO(productSuppliers));
-    }
-
-    @Transactional
     public void addSupplier(@Nonnull SupplierDTO newSupplier) throws RuntimeException{
-        if (supplierRepository.existsById(newSupplier.getId())){
-            throw new RuntimeException("That Supplier already Exist");
+        if (newSupplier.getId()!=null){
+            if (supplierRepository.existsById(newSupplier.getId())){
+                throw new RuntimeException("That Supplier already Exist");
+            }
         }
+        newSupplier.setId(null);
         supplierRepository.saveAndFlush(supplierMapper.toEntity(newSupplier));
     }
 
@@ -67,7 +64,7 @@ public class SupplierService {
 
     @Transactional
     public SupplierDTO editSupplier(@Nonnull SupplierDTO supplier) throws RuntimeException{
-        if (supplierRepository.existsById(supplier.getId())){
+        if (supplier.getId() != null && supplierRepository.existsById(supplier.getId())){
             Supplier newSupplier = supplierMapper.toEntity((supplier));
             supplierRepository.saveAndFlush(newSupplier);
             return supplierMapper.toDTO(supplierRepository.findById(supplier.getId()).get());
@@ -76,15 +73,13 @@ public class SupplierService {
     }
 
     @Transactional
-    public void deleteSupplier(@Nonnull SupplierDTO supplier) throws RuntimeException{
-        if(supplierRepository.existsById(supplier.getId())){
-            supplierRepository.deleteById(supplier.getId());
+    public void deleteSupplier(@Nonnull Long id) throws RuntimeException{
+        if(supplierRepository.existsById(id)){
+            supplierRepository.deleteById(id);
+        }else{
+            throw new RuntimeException("That Supplier doesn't exist");
         }
-        throw new RuntimeException("That Supplier doesn't exist");
+
     }
 
-    @Transactional
-    public void addProductToSupplier(ProductDTO product, SupplierDTO supplier){
-        //TODO
-    }
 }

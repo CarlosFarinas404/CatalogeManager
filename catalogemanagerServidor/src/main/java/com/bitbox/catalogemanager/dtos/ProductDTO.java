@@ -18,8 +18,8 @@ public class ProductDTO extends BaseDTO{
     private String description;
     private Double unitPrice;
     private StateEnum state;
-    private Set<SupplierDTO> suppliers = new HashSet<>();
-    private Set<ProductPriceReductionDTO>pricesReduction;
+    private Set<SupplierDTO> suppliers;
+    private Set<ProductPriceReductionDTO>productPricesReduction;
     private UserDTO creator;
     private DeactivationDTO deactivation;
 

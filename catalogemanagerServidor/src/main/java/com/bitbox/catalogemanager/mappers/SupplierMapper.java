@@ -7,7 +7,7 @@ import org.mapstruct.Mapping;
 
 import java.util.Collection;
 
-@Mapper(componentModel = "spring", uses = ProductMapper.class)
+@Mapper(componentModel = "spring")
 public interface SupplierMapper {
 
     @Mapping(target = "suppliedProducts", ignore = true)

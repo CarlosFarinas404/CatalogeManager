@@ -1,8 +1,6 @@
 package com.bitbox.catalogemanager.controller;
 
-import com.bitbox.catalogemanager.dtos.DeactivationDTO;
-import com.bitbox.catalogemanager.dtos.ProductDTO;
-import com.bitbox.catalogemanager.dtos.SupplierDTO;
+import com.bitbox.catalogemanager.dtos.*;
 import com.bitbox.catalogemanager.enums.StateEnum;
 import com.bitbox.catalogemanager.service.ProductService;
 import jakarta.annotation.Nonnull;
@@ -151,10 +149,48 @@ public class ProductController {
         }
     }
 
-    @PutMapping("/addSupplier")
-    public ResponseEntity<ProductDTO> addSupplier(@RequestBody SupplierDTO supplier){
+    @PutMapping("/addSupplier/{id}")
+    public ResponseEntity<ProductDTO> addSupplier(@PathVariable Long id, @RequestBody SupplierDTO supplier){
 
-        return null;
+        if (!productService.exists(id)){
+            return ResponseEntity.status(404).build();
+        }
+        try{
+            return ResponseEntity.ok(productService.addSupplier(id, supplier));
+        }catch (RuntimeException e){
+            return ResponseEntity.internalServerError().build();
+        }
+
+    }
+
+    @PutMapping("/addPriceReduction/{id}")
+    public ResponseEntity<ProductDTO> addPriceReduction(@PathVariable Long id, @RequestBody ProductPriceReductionDTO productpPiceReduction){
+
+        if (!productService.exists(id)){
+            return ResponseEntity.status(404).build();
+        }
+        if (productpPiceReduction.getPriceReduction().getReductionPercent()<=0 || productpPiceReduction.getPriceReduction().getReductionPercent()>=1){
+            return ResponseEntity.badRequest().build();
+        }
+        try{
+
+            return ResponseEntity.ok(productService.addPriceReduction
+                    (productpPiceReduction.getPriceReduction(), productpPiceReduction));
+
+        }catch (RuntimeException e){
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @GetMapping("/supplier/{id}")
+    public ResponseEntity<List<ProductDTO>> getSuppliedProducts(@PathVariable Long id){
+
+        try {
+            return ResponseEntity.ok(productService.getSuppliedProducts(id));
+        }catch (Exception e){
+            logger.warning("There was a problem recovering Products");
+            return ResponseEntity.internalServerError().build();
+        }
 
     }
 

@@ -30,7 +30,7 @@ public class Product extends BaseModel{
     )
     private Set<Supplier> suppliers = new HashSet<>();
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
-    private Set<ProductPriceReduction> pproductPicesReduction;
+    private Set<ProductPriceReduction> productPricesReduction;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "creator_id", nullable = false)
     private User creator;
