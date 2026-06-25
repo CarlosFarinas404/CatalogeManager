@@ -1,5 +1,6 @@
 package com.bitbox.catalogemanager.service;
 
+import com.bitbox.catalogemanager.config.PasswordConfig;
 import com.bitbox.catalogemanager.dtos.ProductDTO;
 import com.bitbox.catalogemanager.dtos.UserDTO;
 import com.bitbox.catalogemanager.enums.StateEnum;
@@ -17,9 +18,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -42,23 +41,47 @@ public class UserService implements UserDetailsService {
     }
 
     @Transactional
+    public List<UserDTO> getActiveusers(){
+        List<User> users = userRepository.findAllByState(StateEnum.ACTIVO).stream().toList();
+        if (users == null){
+            throw new RuntimeException("It wasn't possible to recover the user List from DB");
+        }
+        return (List<UserDTO>) userMapper.toDTO(users);
+    }
+
+    @Transactional
     public UserDTO getUser(Long id){
         User user = userRepository.findById(id).get();
         return userMapper.toDTO(user);
     }
 
     @Transactional
-    public List<ProductDTO> getCreatedProducts(Long creatorId){
+    public Set<ProductDTO> getCreatedProducts(Long creatorId){
         Collection<ProductDTO> productDTOS = productMapper.toDTO(productRepository.findAllByCreatorId(creatorId));
-        return new ArrayList<>(productDTOS);
+        return new HashSet<>(productDTOS);
     }
 
     @Transactional
     public UserDTO edtiUser(@Nonnull UserDTO user) throws RuntimeException{
         if (userRepository.existsById(user.getId())){
-            User newUserEntity = userMapper.toEntity(user);
+            User newUserEntity = userRepository.findById(user.getId()).get();
+            if (user.getName()!=null){
+                newUserEntity.setName(user.getName());
+            }
+            if (user.getPassword()!=null){
+                newUserEntity.setPassword(new PasswordConfig().passwordEncoder().encode(user.getPassword()));
+            }
+            if (user.getEmail()!=null){
+                newUserEntity.setEmail(user.getEmail());
+            }
+            if (user.getRole()!=null){
+                newUserEntity.setRole(user.getRole());
+            }
+            if (user.getState()!=null){
+                newUserEntity.setState(user.getState());
+            }
             userRepository.saveAndFlush(newUserEntity);
-            return userMapper.toDTO(userRepository.getById(user.getId()));
+            return userMapper.toDTO(userRepository.findById(user.getId()).get());
         }else{
             throw new RuntimeException("That user doesn't exist");
         }
