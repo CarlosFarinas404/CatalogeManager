@@ -12,7 +12,7 @@ import java.time.LocalDate;
 @Getter
 public class ProductPriceReductionDTO extends BaseDTO{
 
-    private Product product;
+    private ProductDTO product;
     private PriceReductionDTO priceReduction;
     private LocalDate startDate;
     private LocalDate endDate;

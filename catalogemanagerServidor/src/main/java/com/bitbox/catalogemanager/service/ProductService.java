@@ -56,21 +56,25 @@ public class ProductService {
                 return new ArrayList<>(productMapper.toDTO(products));
             }
         }
-        return getActiveProducts();
+        List<ProductDTO> result = getActiveProducts();
+        return result;
 
     }
 
     @Transactional
     public List<ProductDTO> getActiveProducts(){
 
-        return new ArrayList<>(productMapper.toDTO((Collection<Product>) productRepository.findAllByState(StateEnum.ACTIVO)));
+        Collection<Product> result = productRepository.findAllByState(StateEnum.ACTIVO);
+        return new ArrayList<>(productMapper.toDTO(result));
 
     }
 
     @Transactional
     public ProductDTO getProduct(Long id){
 
-        return productMapper.toDTO(productRepository.findById(id).get());
+        Product entity = productRepository.findById(id).get();
+        ProductDTO dto = productMapper.toDTO(entity);
+        return dto;
 
     }
 

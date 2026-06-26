@@ -45,7 +45,7 @@ public class SecurityConfig {
                                 session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(auth -> auth
                                 .requestMatchers(PathRequest.toH2Console()).permitAll()
-                                .requestMatchers("/api/auth/**").permitAll()
+                                .requestMatchers("/api/auth/login").permitAll()
                                 .requestMatchers("/api/product/all").permitAll()
                                 .anyRequest().authenticated()
                         ).headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
